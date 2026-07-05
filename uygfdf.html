@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Particle Text</title>
+
+<style>
+body {
+    margin: 0;
+    background: black;
+    overflow: hidden;
+}
+
+canvas {
+    display: block;
+}
+</style>
+</head>
+<body>
+
+<canvas id="canvas"></canvas>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let particlesArray = [];
+
+// Write text
+ctx.fillStyle = "white";
+ctx.font = "bold 60px Arial";
+ctx.fillText("Winners never quit", 50, 200);
+ctx.fillText("and quitters never win", 50, 300);
+
+const textData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+
+// Particle class
+class Particle {
+    constructor(x, y) {
+        this.x = Math.random() * canvas.width;
+        this.y = Math.random() * canvas.height;
+        this.baseX = x;
+        this.baseY = y;
+        this.size = 2;
+        this.density = Math.random() * 30 + 1;
+    }
+
+    draw() {
+        ctx.fillStyle = "white";
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.closePath();
+        ctx.fill();
+    }
+
+    update() {
+        let dx = this.baseX - this.x;
+        let dy = this.baseY - this.y;
+
+        this.x += dx * 0.05;
+        this.y += dy * 0.05;
+    }
+}
+
+// Create particles from text
+function init() {
+    particlesArray = [];
+    for (let y = 0; y < canvas.height; y += 6) {
+        for (let x = 0; x < canvas.width; x += 6) {
+            const index = (y * canvas.width + x) * 4;
+            if (textData.data[index + 3] > 128) {
+                particlesArray.push(new Particle(x, y));
+            }
+        }
+    }
+}
+
+init();
+
+// Animate
+function animate() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    for (let i = 0; i < particlesArray.length; i++) {
+        particlesArray[i].update();
+        particlesArray[i].draw();
+    }
+
+    requestAnimationFrame(animate);
+}
+
+animate();
+
+// Resize fix
+window.addEventListener("resize", () => {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    init();
+});
+</script>
+
+</body>
+</html>

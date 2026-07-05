@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>iOS Calculator GH</title>
+
+<style>
+:root {
+    --bg-black: #000;
+    --dark-gray: #333;
+    --light-gray: #a5a5a5;
+    --orange: #ff9f0a;
+    --white: #fff;
+}
+
+body {
+    background: #1c1c1e;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    margin: 0;
+    font-family: Arial;
+}
+
+.iphone-body {
+    width: 320px;
+    height: 600px;
+    background: black;
+    border-radius: 40px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+}
+
+.display {
+    text-align: right;
+    color: white;
+    font-size: 60px;
+    padding: 10px;
+    overflow: hidden;
+}
+
+.buttons {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+}
+
+button {
+    height: 65px;
+    border-radius: 50%;
+    border: none;
+    font-size: 25px;
+    cursor: pointer;
+}
+
+.dark { background: #333; color: white; }
+.light { background: #a5a5a5; }
+.orange { background: #ff9f0a; color: white; }
+
+.zero {
+    grid-column: span 2;
+    border-radius: 40px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="iphone-body">
+    <div class="display" id="display">0</div>
+
+    <div class="buttons">
+        <button class="light" onclick="clearAll()">AC</button>
+        <button class="light" onclick="toggleSign()">+/-</button>
+        <button class="light" onclick="percent()">%</button>
+        <button class="orange" onclick="setOp('/')">÷</button>
+
+        <button class="dark" onclick="num('7')">7</button>
+        <button class="dark" onclick="num('8')">8</button>
+        <button class="dark" onclick="num('9')">9</button>
+        <button class="orange" onclick="setOp('*')">×</button>
+
+        <button class="dark" onclick="num('4')">4</button>
+        <button class="dark" onclick="num('5')">5</button>
+        <button class="dark" onclick="num('6')">6</button>
+        <button class="orange" onclick="setOp('-')">−</button>
+
+        <button class="dark" onclick="num('1')">1</button>
+        <button class="dark" onclick="num('2')">2</button>
+        <button class="dark" onclick="num('3')">3</button>
+        <button class="orange" onclick="setOp('+')">+</button>
+
+        <button class="dark zero" onclick="num('0')">0</button>
+        <button class="dark" onclick="num('.')">.</button>
+        <button class="orange" onclick="equals()">=</button>
+    </div>
+</div>
+
+<script>
+let current = "0";
+let previous = "";
+let operator = null;
+
+const display = document.getElementById("display");
+
+function update() {
+    display.textContent = current;
+}
+
+function num(n) {
+    if (current === "0") current = n;
+    else current += n;
+    update();
+}
+
+function clearAll() {
+    current = "0";
+    previous = "";
+    operator = null;
+    update();
+}
+
+function toggleSign() {
+    current = (parseFloat(current) * -1).toString();
+    update();
+}
+
+function percent() {
+    current = (parseFloat(current) / 100).toString();
+    update();
+}
+
+function setOp(op) {
+    previous = current;
+    operator = op;
+    current = "0";
+}
+
+function equals() {
+    let result;
+    let a = parseFloat(previous);
+    let b = parseFloat(current);
+
+    if (operator === "+") result = a + b;
+    if (operator === "-") result = a - b;
+    if (operator === "*") result = a * b;
+    if (operator === "/") result = b === 0 ? "Error" : a / b;
+
+    current = result.toString();
+    operator = null;
+    update();
+}
+</script>
+
+</body>
+</html>

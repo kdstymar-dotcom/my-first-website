@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Sporty Instant | Realistic Radar</title>
+    <style>
+        :root { --sporty-red: #e91e63; --pitch: #1a3c1a; }
+        body { background: #000; color: white; font-family: 'Arial', sans-serif; display: flex; flex-direction: column; align-items: center; margin: 0; }
+        
+        .scoreboard { width: 100%; max-width: 600px; background: #111; padding: 15px; display: flex; justify-content: space-around; align-items: center; border-bottom: 4px solid var(--sporty-red); box-shadow: 0 4px 20px rgba(0,0,0,0.5); }
+        .live-score { font-size: 28px; font-weight: bold; color: #ffeb3b; letter-spacing: 2px; }
+
+        .pitch { 
+            width: 95vw; max-width: 700px; height: 400px; background: var(--pitch); 
+            position: relative; overflow: hidden; border: 2px solid rgba(255,255,255,0.2);
+            background-image: repeating-linear-gradient(90deg, transparent, transparent 10%, rgba(255,255,255,0.03) 10%, rgba(255,255,255,0.03) 20%);
+        }
+
+        /* Goal Poles */
+        .goal-post { position: absolute; width: 8px; height: 100px; border: 2px solid white; top: 150px; z-index: 1; }
+        .goal-left { left: 0; border-left: none; }
+        .goal-right { right: 0; border-right: none; }
+
+        /* Smooth Moving Players */
+        .player { 
+            width: 12px; height: 12px; border-radius: 50%; position: absolute; 
+            transition: all 1.5s cubic-bezier(0.4, 0, 0.2, 1); /* Slower, smoother movement */
+            z-index: 2; box-shadow: 0 2px 5px rgba(0,0,0,0.5);
+        }
+        .home-team { background: #007bff; border: 1px solid white; }
+        .away-team { background: #ff4444; border: 1px solid white; }
+        .keeper { background: #ffeb3b !important; border: 1px solid black; }
+        
+        .ball { 
+            width: 10px; height: 10px; background: white; border-radius: 50%; 
+            position: absolute; z-index: 10; 
+            transition: all 0.8s ease-in-out; /* Ball is slightly faster than players but not crazy */
+            box-shadow: 0 0 10px #fff;
+        }
+
+        .event-overlay {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            font-size: 4rem; font-weight: 900; color: #ffeb3b; opacity: 0; 
+            z-index: 100; pointer-events: none; text-shadow: 4px 4px 15px #000;
+        }
+
+        button { margin-top: 20px; background: var(--sporty-red); border: none; width: 100%; max-width: 600px; padding: 20px; color: white; font-weight: bold; font-size: 20px; border-radius: 8px; cursor: pointer; transition: 0.2s; }
+        button:active { transform: scale(0.98); }
+    </style>
+</head>
+<body>
+
+    <div class="scoreboard">
+        <div style="text-align:right">HOME<br><small>LIVERPOOL</small></div>
+        <div class="live-score" id="score">0 - 0</div>
+        <div style="text-align:left">AWAY<br><small>ARSENAL</small></div>
+    </div>
+
+    <div class="pitch" id="pitch">
+        <div class="goal-post goal-left"></div>
+        <div class="goal-post goal-right"></div>
+        <div id="ball" class="ball"></div>
+        <div id="event" class="event-overlay">GOAL!</div>
+    </div>
+
+    <button onclick="simulateMatch()">KICK OFF MATCH</button>
+
+<script>
+    const pitch = document.getElementById('pitch');
+    const ball = document.getElementById('ball');
+    let homeScore = 0;
+    let awayScore = 0;
+    let players = [];
+
+    function initTeams() {
+        pitch.querySelectorAll('.player').forEach(p => p.remove());
+        players = [];
+        
+        for(let i=0; i<22; i++) {
+            const isHome = i < 11;
+            const p = document.createElement('div');
+            p.className = `player ${isHome ? 'home-team' : 'away-team'}`;
+            if (i === 0 || i === 11) p.classList.add('keeper');
+            pitch.appendChild(p);
+            
+            // Assign "Home Zones" so they don't all cluster
+            const zoneX = isHome ? (Math.random() * 300) : (350 + Math.random() * 300);
+            const zoneY = Math.random() * 350;
+            
+            players.push({
+                el: p,
+                isHome: isHome,
+                isKeeper: (i === 0 || i === 11),
+                homeX: zoneX,
+                homeY: zoneY
+            });
+            // Initial positioning
+            p.style.left = zoneX + 'px';
+            p.style.top = zoneY + 'px';
+        }
+        // Center ball
+        ball.style.left = '345px';
+        ball.style.top = '195px';
+    }
+
+    async function simulateMatch() {
+        homeScore = 0; awayScore = 0;
+        updateScore();
+        initTeams();
+        
+        for (let frame = 0; frame < 12; frame++) {
+            // Ball moves to a specific point
+            const targetX = 50 + Math.random() * 600;
+            const targetY = 50 + Math.random() * 300;
+            
+            ball.style.left = targetX + 'px';
+            ball.style.top = targetY + 'px';
+
+            // Players move based on their zone + ball position
+            players.forEach(p => {
+                if(p.isKeeper) {
+                    p.el.style.top = Math.max(150, Math.min(240, targetY)) + 'px';
+                } else {
+                    // Logic: Stay near your zone, but move slightly toward the ball
+                    // This prevents the "packing" effect
+                    const driftX = (targetX - p.homeX) * 0.3;
+                    const driftY = (targetY - p.homeY) * 0.3;
+                    p.el.style.left = (p.homeX + driftX) + 'px';
+                    p.el.style.top = (p.homeY + driftY) + 'px';
+                }
+            });
+
+            // Randomly trigger a Goal Attack
+            if (frame > 2 && Math.random() > 0.7) {
+                const scoringHome = Math.random() > 0.5;
+                ball.style.left = scoringHome ? '680px' : '10px';
+                ball.style.top = (180 + (Math.random() * 40)) + 'px';
+                
+                await new Promise(r => setTimeout(r, 800)); // Wait for ball to reach goal
+                
+                if (scoringHome) homeScore++; else awayScore++;
+                updateScore();
+                showEvent("GOAL!");
+                await new Promise(r => setTimeout(r, 1200));
+            }
+
+            await new Promise(r => setTimeout(r, 2000)); // Slowed down the "Play" time
+        }
+        showEvent("FULL TIME");
+    }
+
+    function updateScore() {
+        document.getElementById('score').innerText = `${homeScore} - ${awayScore}`;
+    }
+
+    function showEvent(txt) {
+        const ev = document.getElementById('event');
+        ev.innerText = txt;
+        ev.style.opacity = '1';
+        setTimeout(() => ev.style.opacity = '0', 1000);
+    }
+
+    initTeams();
+</script>
+</body>
+</html>
